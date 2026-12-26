@@ -2,7 +2,7 @@
 <meta name="claude:search" content="三分鐘網頁簡報《全力以赴》：用倒數時間算法與兩張訊息截圖分享衝刺目標的心得。深藍配沙色，可用鍵盤或點擊翻頁。">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0c1b30}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0c1b30;touch-action:none;-webkit-tap-highlight-color:transparent}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;background:#14294a;color:#f4ead8;font:400 46px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;cursor:pointer}
 section{display:none;position:absolute;inset:0}section.on{display:block}
 .txt{position:absolute;left:130px;top:0;height:100%;width:920px;display:flex;flex-direction:column;justify-content:center;gap:34px}
@@ -20,10 +20,21 @@ img{display:block}.shot img{width:100%;height:100%;object-fit:contain}
 <script>
 const st=document.getElementById("stage"),p=[...st.querySelectorAll("section")],z=document.getElementById("zoom");let i=0;
 function go(n){i=Math.max(0,Math.min(p.length-1,n));z.style.display="none";p.forEach((s,j)=>s.classList.toggle("on",j===i))}
-function fit(){st.style.transform="translate(-50%,-50%) scale("+Math.min(innerWidth/1920,innerHeight/1080)+")"}
+let rot=false,sx=0,sy=0,swiped=false;
+function fit(){
+  rot=innerHeight>innerWidth&&innerWidth<800;
+  const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight;
+  st.style.transform="translate(-50%,-50%) "+(rot?"rotate(90deg) ":"")+"scale("+Math.min(w/1920,h/1080)+")";
+}
+addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;swiped=false},{passive:true});
+addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy,d=rot?dy:dx;
+  if(Math.abs(d)>50&&z.style.display!=="block"){swiped=true;go(d<0?i+1:i-1);setTimeout(()=>swiped=false,400)}
+},{passive:true});
 addEventListener("resize",fit);fit();go(0);
 addEventListener("keydown",e=>{if(e.key===" "||e.key==="ArrowRight"){e.preventDefault();go(i+1)}else if(e.key==="ArrowLeft"){e.preventDefault();go(i-1)}else if(e.key==="Escape")z.style.display="none"});
 addEventListener("click",e=>{
+  if(swiped)return;
   if(e.target.closest("#zoom")){z.style.display="none";return}
   const s=e.target.closest(".shot");
   if(s){z.firstChild.src=s.querySelector("img").src;z.style.display="block";s.blur();return}
